@@ -133,6 +133,11 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
 .question-index { color: var(--accent); font-size: .9rem; font-weight: 650; }
 .quiz-prompt { font-size: 1.16rem; line-height: 1.45; margin: 4px 0 12px; }
 .quiz-options { display: grid; gap: 7px; }
+.quiz-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.quiz-entry input { flex: 1 1 12rem; min-width: 0; max-width: 26rem; padding: 10px 12px; line-height: 1.4; background: white; border: 1px solid var(--line); border-radius: 3px; }
+.quiz-reveal { font: inherit; color: var(--muted); text-decoration: underline; border: 0; background: transparent; padding: 10px; }
+.quiz-map { display: block; width: min(100%, 42rem); height: auto; border: 1px solid var(--line); }
+.quiz-coordinates { color: var(--muted); font-size: .95rem; margin: 8px 0 15px; }
 .quiz-option { min-height: 44px; padding: 11px 15px; color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: 3px; background: #fffefa; }
 .quiz-option:enabled:hover { border-color: var(--accent); }
 .quiz-option:disabled { cursor: default; opacity: 1; }

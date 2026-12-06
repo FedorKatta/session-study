@@ -48,6 +48,59 @@ function loadAtlasDataset() {
   return atlasDataset;
 }
 
+function quizPoint(code) {
+  return atlasPlaces[code]?.slice(2, 4) ?? straits[code].slice(1, 3);
+}
+
+function quizCoordinates(code) {
+  const [lon, lat] = quizPoint(code);
+  const format = value => Math.abs(value).toLocaleString("ru", { maximumFractionDigits: 1 });
+  return `${format(lat)}° ${lat < 0 ? "ю. ш." : "с. ш."}, ${format(lon)}° ${lon < 0 ? "з. д." : "в. д."}`;
+}
+
+async function drawQuizMap(canvas, code) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const shapes = await loadAtlasDataset();
+  if (!canvas.isConnected) return;
+  const [lon, lat] = quizPoint(code);
+  const { width, height } = canvas;
+  const scaleY = height / 35;
+  const scaleX = scaleY * Math.cos(lat * Math.PI / 180);
+  const halfSpan = width / (2 * scaleX);
+  ctx.fillStyle = "#dcebe8";
+  ctx.fillRect(0, 0, width, height);
+  ctx.lineWidth = 1.15;
+  for (const [country, rings, bounds] of prepareAtlasShapes(shapes)) {
+    if (bounds[2] > lat + 18 || bounds[3] < lat - 18) continue;
+    for (const shift of [-360, 0, 360]) {
+      if (bounds[0] + shift > lon + halfSpan || bounds[1] + shift < lon - halfSpan) continue;
+      ctx.beginPath();
+      for (const ring of rings) {
+        ring.forEach(([x, y], i) => {
+          const px = width / 2 + (x + shift - lon) * scaleX;
+          const py = height / 2 - (y - lat) * scaleY;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+      }
+      ctx.fillStyle = country === code ? "#a5c4af" : "#fcf9eb";
+      ctx.fill("evenodd");
+      ctx.strokeStyle = "#849586";
+      ctx.stroke();
+    }
+  }
+  ctx.beginPath();
+  ctx.arc(width / 2, height / 2, 6, 0, 2 * Math.PI);
+  ctx.fillStyle = "#823b2f";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "white";
+  ctx.stroke();
+  canvas.hidden = false;
+}
+
 function renderAtlas({ places, view, markers }) {
   const taggedPlaces = places.map(code => [code, atlasPlaces[code]]);
   const placesTable = taggedPlaces.length ? `

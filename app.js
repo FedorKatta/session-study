@@ -302,58 +302,108 @@ function bindLesson(course, data, lesson, previousList) {
   if (lesson.map) bindAtlas(lesson.map);
 }
 
+function normalizeQuizAnswer(value) {
+  const text = value.normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g, "е")
+    .replace(/\u0301/g, "").replace(/[«»„“”"]/g, "").replace(/[‐‑–—]/g, "-")
+    .replace(/\s*([,:%‰/])\s*/g, "$1").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+  if (/^[+-]?\d+(?:[,.]\d+)?$/.test(text)) return String(Number(text.replace(",", ".")));
+  return text;
+}
+
 function bindQuiz(lesson) {
   const step = document.querySelector("#quiz-step");
-  let questions, position, score;
-  function start(focus) {
-    questions = shuffled(lesson.quiz);
+  let questions, mistakes, position;
+  function start(bank, focus) {
+    questions = shuffled(bank);
+    mistakes = [];
     position = 0;
-    score = 0;
     showQuestion(focus);
   }
 
+  function showResult() {
+    step.innerHTML = `<h3 id="quiz-result" tabindex="-1">Верных ответов — ${questions.length - mistakes.length} из ${questions.length}</h3>
+      ${mistakes.length ? '<button type="button" class="button button-primary" id="quiz-errors">Повторить ошибки</button>' : ""}
+      <button type="button" class="button button-study" id="quiz-restart">Весь тест заново</button>`;
+    step.querySelector("#quiz-result").focus();
+    step.querySelector("#quiz-errors")?.addEventListener("click", () => start(mistakes, true));
+    step.querySelector("#quiz-restart").addEventListener("click", () => start(lesson.quiz, true));
+  }
+
   function showQuestion(focus) {
-    const [prompt, choices, explanation] = questions[position];
+    const question = questions[position];
+    const [prompt, choices, explanation, mapPoint] = question;
+    const typed = !Array.isArray(choices);
     const last = position + 1 === questions.length;
+    const answer = typed ? choices.accept[0] : choices[0];
     step.innerHTML = `
       <p class="question-index">Вопрос ${position + 1} из ${questions.length}</p>
-      <h3 class="quiz-prompt" tabindex="-1">${escapeHtml(prompt)}</h3>
-      <div class="quiz-options">${shuffled(choices.keys()).map(index => `
-        <button type="button" class="quiz-option" data-choice="${index}">${escapeHtml(choices[index])}</button>`).join("")}</div>
+      <h3 class="quiz-prompt" id="quiz-prompt" tabindex="-1">${escapeHtml(prompt)}</h3>
+      ${mapPoint ? `<canvas class="quiz-map" width="800" height="360" hidden aria-label="Контуры стран вокруг отметки. Координаты приведены под картой." role="img"></canvas>
+        <p class="quiz-coordinates">Координаты отметки — ${quizCoordinates(mapPoint)}.</p>` : ""}
+      ${typed ? `<form class="quiz-entry">
+        <input aria-labelledby="quiz-prompt" placeholder="Ваш ответ" autocomplete="off" required>
+        <button class="button button-primary" type="submit">Проверить</button>
+        <button class="quiz-reveal" type="button">Не помню</button>
+      </form>` : `<div class="quiz-options">${shuffled(choices.keys()).map(index => `
+        <button type="button" class="quiz-option" data-choice="${index}">${escapeHtml(choices[index])}</button>`).join("")}</div>`}
       <p class="question-feedback" role="status"></p>
       <button type="button" class="button button-primary quiz-next" hidden>${last ? "Показать результат" : "Следующий вопрос"}</button>`;
+    if (mapPoint) {
+      drawQuizMap(step.querySelector(".quiz-map"), mapPoint).catch(() => {
+        // Coordinates remain available without the map layer.
+      });
+    }
     if (focus) step.querySelector(".quiz-prompt").focus();
     const next = step.querySelector(".quiz-next");
-    const options = step.querySelector(".quiz-options");
-    options.addEventListener("click", event => {
-      const selected = event.target.closest("[data-choice]");
-      if (!selected || selected.disabled) return;
-      const correct = selected.dataset.choice === "0";
-      if (correct) score++;
-      for (const button of options.children) {
-        button.disabled = true;
-        if (button.dataset.choice === "0") button.classList.add("option-correct");
-        else if (button === selected) button.classList.add("option-incorrect");
-      }
-      step.querySelector(".question-feedback").textContent = correct
-        ? `Верно. ${explanation}`
-        : `Неверно. Правильный ответ — «${choices[0]}». ${explanation}`;
+
+    function check(correct, revealed = false) {
+      if (!next.hidden) return;
+      if (!correct) mistakes.push(question);
+      const verdict = correct ? "Верно." : (revealed ? `Ответ — «${answer}».` : `Неверно. Правильный ответ — «${answer}».`);
+      step.querySelector(".question-feedback").textContent = `${verdict} ${explanation}`;
       next.hidden = false;
       next.focus({ preventScroll: true });
-    });
+    }
+
+    if (typed) {
+      const form = step.querySelector(".quiz-entry");
+      const input = form.querySelector("input");
+      function finish(revealed) {
+        const value = normalizeQuizAnswer(input.value);
+        if (!revealed && !value) {
+          input.focus();
+          return;
+        }
+        for (const control of form.elements) control.disabled = true;
+        check(!revealed && choices.accept.some(item => normalizeQuizAnswer(item) === value), revealed);
+      }
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        finish(false);
+      });
+      form.querySelector(".quiz-reveal").addEventListener("click", () => finish(true));
+    } else {
+      const options = step.querySelector(".quiz-options");
+      options.addEventListener("click", event => {
+        const selected = event.target.closest("[data-choice]");
+        if (!selected || selected.disabled) return;
+        for (const button of options.children) {
+          button.disabled = true;
+          if (button.dataset.choice === "0") button.classList.add("option-correct");
+          else if (button === selected) button.classList.add("option-incorrect");
+        }
+        check(selected.dataset.choice === "0");
+      });
+    }
     next.addEventListener("click", () => {
-      if (!last) {
+      if (last) showResult();
+      else {
         position++;
         showQuestion(true);
-        return;
       }
-      step.innerHTML = `<h3 id="quiz-result" tabindex="-1">Верных ответов — ${score} из ${questions.length}</h3>
-        <button type="button" class="button button-primary">Пройти ещё раз</button>`;
-      step.querySelector("#quiz-result").focus();
-      step.querySelector("button").addEventListener("click", () => start(true));
     });
   }
-  start(false);
+  start(lesson.quiz, false);
 }
 
 const narrowScreen = matchMedia("(max-width: 820px)");
