@@ -77,32 +77,24 @@ function updateHeader(isHome) {
 function home() {
   return `
     <section class="hero" aria-labelledby="home-title">
-      <div class="hero-copy">
-        <p class="eyebrow">Учебные материалы</p>
-        <h1 id="home-title">Подготовка<br>к экзаменам<span class="brand-period">.</span></h1>
-        <p>Разбирайте экзаменационные вопросы, проверяйте себя и отмечайте изученные темы.</p>
-        <a class="button button-primary" href="#subjects">Выбрать предмет</a>
-      </div>
-      <div class="hero-art"><img src="assets/study-cover.webp" alt="" width="1200" height="800"></div>
+      <h1 id="home-title">Подготовка <em>к экзаменам</em></h1>
+      <p>Выберите предмет, чтобы открыть конспекты и проверить себя по вопросам экзамена.</p>
     </section>
     <section class="subjects" id="subjects" aria-labelledby="subjects-title" tabindex="-1">
-      <div class="section-title"><h2 id="subjects-title">Предметы</h2><span>${Object.keys(courses).length} дисциплины</span></div>
+      <div class="section-title"><h2 id="subjects-title">Мои предметы</h2></div>
       <div class="course-grid">${Object.entries(courses).map(([course, data]) => {
         const total = data.lessons.length;
         const done = countCompleted(course);
         const last = data.lessons.find(lesson => lesson.id === progress[course]?.last);
         return `
           <article class="course-card accent-${course}">
-            <div class="course-card-top">
-              <span class="subject-icon">${icon(data.icon)}</span>
-              <span class="course-tag">${total ? lessonCount(total) : escapeHtml(data.status)}</span>
-            </div>
-            <h3>${escapeHtml(data.name)}</h3>
+            <a class="book-cover" href="${route(course, last?.id)}" aria-label="${last ? "Продолжить" : "Открыть предмет"} — ${escapeHtml(data.name)}">
+              <span class="cover-meta">${total ? lessonCount(total) : escapeHtml(data.status)}</span>
+              <img src="assets/cover-${course === "linear-algebra" ? "algebra" : course}.webp" width="840" height="392" alt="">
+              <h3>${escapeHtml(data.name)}</h3>
+            </a>
             <p>${escapeHtml(data.description)}</p>
-            <div class="card-bottom">
-              ${total ? `<div class="card-progress"><progress value="${done}" max="${total}" aria-label="Прогресс по предмету"></progress><span>${done} / ${total}</span></div>` : ""}
-              <a class="button button-card" href="${route(course, last?.id)}" aria-label="${last ? "Продолжить" : "Открыть предмет"} — ${escapeHtml(data.name)}">${last ? "Продолжить" : "Открыть предмет"}</a>
-            </div>
+            ${total ? `<div class="card-progress"><progress value="${done}" max="${total}" aria-label="Прогресс по предмету"></progress><span>Изучено ${done} из ${total}</span></div>` : ""}
           </article>`;
       }).join("")}</div>
     </section>`;
