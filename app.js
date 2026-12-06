@@ -139,15 +139,13 @@ function lessonGroups(course, data, selected) {
   }).join("");
 }
 
-function optionOrder(lessonId, questionIndex, length) {
-  const indices = Array.from({ length }, (_, index) => index);
-  let seed = lessonId * 667 + questionIndex * 823;
-  for (let index = length - 1; index > 0; index--) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const other = seed % (index + 1);
-    [indices[index], indices[other]] = [indices[other], indices[index]];
+function shuffled(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const other = Math.floor(Math.random() * (i + 1));
+    [result[i], result[other]] = [result[other], result[i]];
   }
-  return indices;
+  return result;
 }
 
 function renderQuiz(lesson) {
@@ -155,25 +153,9 @@ function renderQuiz(lesson) {
     <section class="quiz" aria-labelledby="quiz-title">
       <div class="quiz-heading">
         <span class="subject-icon">${icon("check")}</span>
-        <div><h2 id="quiz-title">Проверьте себя</h2><p>Выберите по одному ответу. После проверки появится разбор.</p></div>
+        <h2 id="quiz-title">Проверьте себя</h2>
       </div>
-      <form id="quiz-form">
-        ${lesson.quiz.map(([prompt, choices], index) => `
-          <fieldset class="quiz-question" data-question="${index}">
-            <legend><span class="question-index">${index + 1}.</span> ${escapeHtml(prompt)}</legend>
-            ${optionOrder(lesson.id, index, choices.length).map(choice => `
-              <label class="quiz-option">
-                <input type="radio" name="question-${index}" value="${choice}" required>
-                <span>${escapeHtml(choices[choice])}</span>
-              </label>`).join("")}
-            <p class="question-feedback" hidden></p>
-          </fieldset>`).join("")}
-        <div class="quiz-actions">
-          <button type="submit" class="button button-primary">Проверить ответы</button>
-          <button type="reset" class="button button-quiet" hidden>Пройти ещё раз</button>
-          <p id="quiz-result" tabindex="-1" aria-live="polite"></p>
-        </div>
-      </form>
+      <div id="quiz-step"></div>
       <div class="oral">
         <h3>Устный ответ</h3>
         <p>${escapeHtml(lesson.oral[0])}</p>
@@ -192,13 +174,15 @@ function renderLesson(course, data, lesson) {
     <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span></div>
     <div class="lesson-layout accent-${course}">
       <aside class="sidebar" aria-label="Оглавление">
-        <div class="sidebar-header">
-          <div class="sidebar-subject"><span class="subject-icon">${icon(data.icon)}</span><strong>${escapeHtml(data.name)}</strong></div>
-          <div class="sidebar-progress"><span>Изучено</span><span id="course-count">${done} из ${total}</span></div>
-          <progress id="course-progress" aria-label="Прогресс по предмету" value="${done}" max="${total}"></progress>
-        </div>
-        <details class="topic-drawer" open>
-          <summary>Темы предмета</summary>
+        <button id="topics-toggle" type="button" aria-controls="topics-panel" aria-expanded="true">
+          <span class="toggle-label">Темы предмета</span><span class="toggle-arrow" aria-hidden="true"></span>
+        </button>
+        <div id="topics-panel">
+          <div class="sidebar-header">
+            <div class="sidebar-subject"><span class="subject-icon">${icon(data.icon)}</span><strong>${escapeHtml(data.name)}</strong></div>
+            <div class="sidebar-progress"><span>Изучено</span><span id="course-count">${done} из ${total}</span></div>
+            <progress id="course-progress" aria-label="Прогресс по предмету" value="${done}" max="${total}"></progress>
+          </div>
           <div class="topic-search">
             <label for="topic-search">Найти тему</label>
             <div class="search-input">${icon("search")}<input type="search" id="topic-search" placeholder="Название или номер"></div>
@@ -206,7 +190,7 @@ function renderLesson(course, data, lesson) {
           <nav class="topic-list" aria-label="Темы предмета">${lessonGroups(course, data, lesson)}
             <p class="empty-search" hidden>По вашему запросу тем нет.</p>
           </nav>
-        </details>
+        </div>
       </aside>
       <article class="lesson">
         <header class="lesson-hero">
@@ -241,9 +225,27 @@ function renderLesson(course, data, lesson) {
 function bindLesson(course, data, lesson, previousList) {
   const search = document.querySelector("#topic-search");
   const topicList = document.querySelector(".topic-list");
-  const drawer = document.querySelector(".topic-drawer");
-  const mobile = matchMedia("(max-width: 820px)");
-  drawer.open = !mobile.matches;
+  const topicsToggle = document.querySelector("#topics-toggle");
+  const panel = document.querySelector("#topics-panel");
+  let mobileExpanded = false;
+
+  function updatePanel() {
+    const expanded = narrowScreen.matches ? mobileExpanded : desktopExpanded;
+    panel.hidden = !expanded;
+    topicsToggle.setAttribute("aria-expanded", String(expanded));
+    topicsToggle.title = expanded ? "Свернуть темы" : "Развернуть темы";
+    topicsToggle.setAttribute("aria-label", topicsToggle.title);
+    if (expanded) revealSelectedTopic();
+  }
+  topicsToggle.addEventListener("click", () => {
+    if (narrowScreen.matches) mobileExpanded = !mobileExpanded;
+    else {
+      desktopExpanded = !desktopExpanded;
+      try { localStorage.setItem("topics-expanded", String(desktopExpanded)); } catch {}
+    }
+    updatePanel();
+  });
+  narrowScreen.onchange = updatePanel;
   const matches = text => text.toLowerCase().replace(/ё/g, "е");
 
   function filterTopics() {
@@ -274,13 +276,16 @@ function bindLesson(course, data, lesson, previousList) {
     }
     topicList.scrollTop = previousList.scroll;
   }
-  if (drawer.open && selectedTopic && !selectedTopic.closest("[hidden]")) {
+  function revealSelectedTopic() {
+    if (!selectedTopic || selectedTopic.closest("[hidden]")) return;
     const list = topicList.getBoundingClientRect();
     const active = selectedTopic.getBoundingClientRect();
     if (active.top < list.top || active.bottom > list.bottom) {
       topicList.scrollTop += active.top - list.top - topicList.clientHeight / 3;
     }
   }
+
+  updatePanel();
 
   const toggle = document.querySelector("#study-toggle");
   function updateToggle() {
@@ -306,51 +311,62 @@ function bindLesson(course, data, lesson, previousList) {
 }
 
 function bindQuiz(lesson) {
-  const form = document.querySelector("#quiz-form");
-  const result = document.querySelector("#quiz-result");
-  const fields = [...form.querySelectorAll("fieldset")];
-  const submit = form.querySelector('[type="submit"]');
-  const reset = form.querySelector('[type="reset"]');
+  const step = document.querySelector("#quiz-step");
+  let questions, position, score;
+  function start(focus) {
+    questions = shuffled(lesson.quiz);
+    position = 0;
+    score = 0;
+    showQuestion(focus);
+  }
 
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    if (submit.hidden) return;
-    let score = 0;
-    fields.forEach((field, index) => {
-      const selected = field.querySelector("input:checked");
-      const correct = selected.value === "0";
+  function showQuestion(focus) {
+    const [prompt, choices, explanation] = questions[position];
+    const last = position + 1 === questions.length;
+    step.innerHTML = `
+      <p class="question-index">Вопрос ${position + 1} из ${questions.length}</p>
+      <h3 class="quiz-prompt" tabindex="-1">${escapeHtml(prompt)}</h3>
+      <div class="quiz-options">${shuffled(choices.keys()).map(index => `
+        <button type="button" class="quiz-option" data-choice="${index}">${escapeHtml(choices[index])}</button>`).join("")}</div>
+      <p class="question-feedback" role="status"></p>
+      <button type="button" class="button button-primary quiz-next" hidden>${last ? "Показать результат" : "Следующий вопрос"}</button>`;
+    if (focus) step.querySelector(".quiz-prompt").focus();
+    const next = step.querySelector(".quiz-next");
+    const options = step.querySelector(".quiz-options");
+    options.addEventListener("click", event => {
+      const selected = event.target.closest("[data-choice]");
+      if (!selected || selected.disabled) return;
+      const correct = selected.dataset.choice === "0";
       if (correct) score++;
-      for (const input of field.querySelectorAll("input")) {
-        input.closest("label").classList.toggle("option-correct", input.value === "0");
-        input.closest("label").classList.toggle("option-incorrect", input.checked && !correct);
-        input.disabled = true;
+      for (const button of options.children) {
+        button.disabled = true;
+        if (button.dataset.choice === "0") button.classList.add("option-correct");
+        else if (button === selected) button.classList.add("option-incorrect");
       }
-      const feedback = field.querySelector(".question-feedback");
-      const [, choices, explanation] = lesson.quiz[index];
-      feedback.textContent = correct ? `Верно. ${explanation}` : `Правильный ответ — «${choices[0]}». ${explanation}`;
-      feedback.hidden = false;
+      step.querySelector(".question-feedback").textContent = correct
+        ? `Верно. ${explanation}`
+        : `Неверно. Правильный ответ — «${choices[0]}». ${explanation}`;
+      next.hidden = false;
+      next.focus({ preventScroll: true });
     });
-    result.textContent = `Результат — ${score} из ${fields.length}.`;
-    submit.hidden = true;
-    reset.hidden = false;
-    result.focus();
-  });
-
-  form.addEventListener("reset", () => {
-    for (const field of fields) {
-      for (const input of field.querySelectorAll("input")) {
-        input.disabled = false;
-        input.closest("label").classList.remove("option-correct", "option-incorrect");
+    next.addEventListener("click", () => {
+      if (!last) {
+        position++;
+        showQuestion(true);
+        return;
       }
-      field.querySelector(".question-feedback").hidden = true;
-    }
-    result.textContent = "";
-    submit.hidden = false;
-    reset.hidden = true;
-    fields[0].querySelector("input").focus();
-  });
+      step.innerHTML = `<h3 id="quiz-result" tabindex="-1">Верных ответов — ${score} из ${questions.length}</h3>
+        <button type="button" class="button button-primary">Пройти ещё раз</button>`;
+      step.querySelector("#quiz-result").focus();
+      step.querySelector("button").addEventListener("click", () => start(true));
+    });
+  }
+  start(false);
 }
 
+const narrowScreen = matchMedia("(max-width: 820px)");
+let desktopExpanded = true;
+try { desktopExpanded = localStorage.getItem("topics-expanded") !== "false"; } catch {}
 let activeCourse;
 
 function showRoute({ initial = false } = {}) {
@@ -359,6 +375,7 @@ function showRoute({ initial = false } = {}) {
     main.focus();
     return;
   }
+  narrowScreen.onchange = null;
   unbindAtlas();
   const [course, topicId] = hash.split("/");
   const data = Object.hasOwn(courses, course) ? courses[course] : undefined;
