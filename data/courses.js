@@ -32,8 +32,13 @@ const courses = {
   "linear-algebra": {
     name: "Линейная алгебра",
     icon: "matrix",
-    description: "Раздел зарезервирован для материалов по линейной алгебре.",
-    status: "В планах",
+    description: "От систем уравнений до квадратичных форм. В каждой теме — разбор задачи по шагам и формулы с числовыми примерами.",
+    chapters: [
+      [1, "Векторы, системы и базисы"],
+      [7, "Линейные отображения"],
+      [11, "Длины, углы и проекции"],
+      [16, "Квадратичные формы"],
+    ],
     lessons: [],
   },
 };
@@ -41,5 +46,17 @@ const courses = {
 function addLessons(course, lessons) {
   for (const [id, title, sections, sources, quiz, oral, map] of lessons) {
     courses[course].lessons.push({ id, title, sections, sources, quiz, oral, map });
+  }
+}
+
+function addAlgebraLessons(lessons) {
+  for (const lesson of lessons) {
+    courses["linear-algebra"].lessons.push({
+      ...lesson,
+      sources: [
+        [`Подробный разбор · с. ${lesson.page} (PDF)`, `Linal_Podrobnyi_Razbor%20(1).pdf#page=${lesson.page}`],
+        ["Все формулы на листе А3 (PDF)", "Linal_Formuly_A3%20(1).pdf"],
+      ],
+    });
   }
 }

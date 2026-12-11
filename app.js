@@ -50,8 +50,9 @@ function route(course, id) {
 }
 
 function examTitle(course, lesson) {
-  const questions = course === "philosophy" ? philosophyExamQuestions : geographyExamQuestions;
-  return questions[lesson.id - 1] ?? lesson.title;
+  if (course === "philosophy") return philosophyExamQuestions[lesson.id - 1] ?? lesson.title;
+  if (course === "geography") return geographyExamQuestions[lesson.id - 1] ?? lesson.title;
+  return lesson.question ?? lesson.title;
 }
 
 function plural(number, singular, few, many) {
@@ -156,12 +157,35 @@ function renderQuiz(lesson) {
     </section>`;
 }
 
+function algebraText(value) {
+  // Double braces enclose a matrix. Commas separate entries and semicolons separate rows.
+  const text = escapeHtml(value).replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>");
+  return text.replace(/\{\{([^{}]+)\}\}/g, (_, contents) => {
+    const rows = contents.split(";").map(row => row.split(",").map(entry => entry.trim()));
+    return `<math class="algebra-matrix"><mrow><mo>(</mo><mtable>${rows.map(row =>
+      `<mtr>${row.map(entry => `<mtd><mtext>${entry}</mtext></mtd>`).join("")}</mtr>`
+    ).join("")}</mtable><mo>)</mo></mrow></math>`;
+  });
+}
+
+function renderFormulas(formulas) {
+  return `<section class="formula-sheet" aria-labelledby="formulas-title">
+    <h2 id="formulas-title" tabindex="-1">Главные формулы и примеры</h2>
+    ${formulas.map(([label, expression, example]) => `<div class="formula-item">
+      <h3>${escapeHtml(label)}</h3>
+      <p class="formula-expression">${algebraText(expression)}</p>
+      <p class="formula-example"><strong>Пример.</strong> ${algebraText(example)}</p>
+    </div>`).join("")}
+  </section>`;
+}
+
 function renderLesson(course, data, lesson) {
   const position = data.lessons.indexOf(lesson);
   const previous = data.lessons[position - 1];
   const next = data.lessons[position + 1];
   const total = data.lessons.length;
   const done = countCompleted(course);
+  const paragraphText = lesson.formulas ? algebraText : escapeHtml;
   return `
     <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span></div>
     <div class="lesson-layout accent-${course}">
@@ -190,13 +214,14 @@ function renderLesson(course, data, lesson) {
           <h1 id="lesson-title" tabindex="-1">${escapeHtml(lesson.title)}</h1>
           <p class="exam-question">${escapeHtml(examTitle(course, lesson))}</p>
           <button type="button" class="button button-study" id="study-toggle" aria-pressed="${completed(course, lesson.id)}"></button>
+          ${lesson.formulas ? '<button type="button" id="formula-jump">К формулам и примерам</button>' : ""}
           <p id="storage-status" aria-live="polite"></p>
         </header>
         <div class="lesson-body">
           ${lesson.map ? renderAtlas(lesson.map) : ""}
           ${lesson.sections.map(([title, ...paragraphs]) => `<section class="study-section">
             <h2>${escapeHtml(title)}</h2>
-            ${paragraphs.map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join("")}
+            ${paragraphs.map(paragraph => `<p>${paragraphText(paragraph)}</p>`).join("")}
           </section>`).join("")}
           <details class="sources">
             <summary>Источники и чтение</summary>
@@ -204,7 +229,8 @@ function renderLesson(course, data, lesson) {
               ? `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a></li>`
               : `<li>${escapeHtml(label)}</li>`).join("")}</ul>
           </details>
-          ${renderQuiz(lesson)}
+          ${lesson.quiz?.length ? renderQuiz(lesson) : ""}
+          ${lesson.formulas ? renderFormulas(lesson.formulas) : ""}
           <nav class="lesson-pagination" aria-label="Переход между темами">
             ${previous ? `<a href="${route(course, previous.id)}"><span>Предыдущая тема</span><strong>${escapeHtml(previous.title)}</strong></a>` : ""}
             ${next ? `<a class="next-lesson" href="${route(course, next.id)}"><span>Следующая тема</span><strong>${escapeHtml(next.title)}</strong></a>` : ""}
@@ -298,7 +324,12 @@ function bindLesson(course, data, lesson, previousList) {
     updateHeader(false);
   });
   updateToggle();
-  bindQuiz(lesson);
+  if (lesson.quiz?.length) bindQuiz(lesson);
+  document.querySelector("#formula-jump")?.addEventListener("click", () => {
+    const title = document.querySelector("#formulas-title");
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "start" });
+  });
   if (lesson.map) bindAtlas(lesson.map);
 }
 
