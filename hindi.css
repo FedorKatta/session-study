@@ -1,0 +1,50 @@
+.accent-hindi { --accent: #934829; --cover: #934829; --tint: #f5e6d6; }
+.hindi { padding-bottom: 30px; }
+.hindi nav, .hi-tools, .hi-practice, .hindi header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.hindi nav { border-bottom: 1px solid var(--line); gap: clamp(12px, 3vw, 36px); }
+.hindi nav a { padding: 8px 0; border-bottom: 3px solid transparent; font-weight: 600; }
+.hindi nav a[aria-current] { color: var(--accent); border-color: currentColor; }
+.hindi header { justify-content: space-between; padding: 24px 0; }
+.hindi h1, .hindi h2 { font: 400 clamp(2.2rem, 5vw, 4.5rem)/1.12 var(--serif); letter-spacing: -.035em; }
+.hindi h2 { font-size: 1.65rem; }
+.hindi [lang=hi] { font-family: "Nirmala UI", "Noto Sans Devanagari", sans-serif; line-height: 1.6; letter-spacing: normal; }
+.hindi header span { color: var(--accent); font-size: 2rem; }
+.hindi p, .hindi small { color: var(--muted); }
+.hindi small { font-size: .92rem; }
+.hindi a:hover, .hi-back:hover { text-decoration: underline; }
+.hi-lessons { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 20px; }
+.hi-lessons a, .hi-test { background: #fffdf8; padding: clamp(16px, 2.5vw, 32px); border: 1px solid var(--line); border-radius: 12px; }
+.hi-lessons a { display: flex; flex-direction: column; gap: 12px; border-top: 4px solid var(--accent); }
+.hi-lessons a:hover { border-color: var(--accent); text-decoration: none; }
+.hi-lessons progress { margin-top: auto; }
+.hi-lessons span, .hi-entry a, .hi-back, .hi-tools a { font-weight: 600; color: var(--accent); }
+.hi-practice { background: var(--tint); padding: 20px; border-radius: 10px; }
+.hi-practice div { margin-right: auto; }
+.hi-practice p { margin-top: 6px; font-size: .92rem; }
+.hindi input, .hindi select, .hi-answers button { background: white; border: 1px solid var(--line); padding: 10px 14px; border-radius: 6px; font: inherit; color: inherit; min-width: 0; max-width: 100%; }
+.hindi input { flex: 1 1 260px; }
+.hi-tools { margin: 22px 0 12px; }
+.hi-entry { display: grid; align-items: center; gap: 10px; grid-template-columns: 1fr 1.3fr 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.hi-entry strong, .hi-test strong { font-size: 1.25rem; }
+.hi-entry a { font-size: .9rem; }
+.hi-test { max-width: 780px; margin: auto; text-align: center; }
+.hi-test progress { margin: 12px 0 24px; }
+.hi-test h2 { font-size: clamp(1.7rem, 4vw, 2.6rem); outline: none; margin-bottom: 8px; }
+.hi-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 12px; }
+.hi-answers button { min-height: 60px; font-size: 1.12rem; }
+.hi-answers button[lang=hi] { font-size: 1.35rem; }
+.hi-answers button:hover:enabled { border-color: var(--accent); background: var(--tint); }
+.hi-answers .hi-right { background: #dcefe3; border-color: #318464; color: #15553f; }
+.hi-answers .hi-wrong { background: #fbe0db; border-color: #a63c30; color: #87291f; }
+.hi-answers :disabled { cursor: default; opacity: 1; }
+.hi-feedback:not(:empty) { padding: 8px 0 18px; }
+.hi-back { border: 0; background: none; padding: 12px; }
+.hindi .button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 680px) {
+  .hindi header span { display: none; }
+  .hi-entry { grid-template-columns: 1fr 1.25fr; gap: 5px 12px; }
+  .hi-answers { grid-template-columns: 1fr; margin-top: 12px; }
+  .hi-answers button { min-height: 46px; }
+  .hi-practice > *, .hi-tools select { width: 100%; }
+  .hindi nav { font-size: .91rem; }
+}

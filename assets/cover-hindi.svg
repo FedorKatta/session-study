@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 392">
+  <g fill="none" stroke="#f8d7a1" stroke-width="4">
+    <path id="petal" d="M420 350Q280 230 420 43Q560 230 420 350Z"/>
+    <g id="half">
+      <path d="M420 350Q213 324 199 96Q305 116 345 174M420 350Q207 380 87 197Q172 188 230 217"/>
+      <path d="M420 350Q230 401 140 320Q170 311 204 315M420 350Q300 256 248 155M420 350Q268 314 155 231"/>
+      <circle cx="211" cy="48" r="8"/><circle cx="100" cy="135" r="6"/>
+      <path d="M285 55l9 23 22 8-22 8-9 23-8-23-23-8 23-8Z"/>
+    </g>
+    <use href="#half" transform="translate(840 0) scale(-1 1)"/>
+  </g>
+  <text x="420" y="249" text-anchor="middle" fill="#fff5df" font-size="118" font-family="Nirmala UI, sans-serif">अ</text>
+</svg>

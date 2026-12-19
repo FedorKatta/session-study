@@ -90,8 +90,8 @@ function home() {
         return `
           <article class="course-card accent-${course}">
             <a class="book-cover" href="${route(course, last?.id)}" aria-label="${last ? "Продолжить" : "Открыть предмет"} — ${escapeHtml(data.name)}">
-              <span class="cover-meta">${total ? lessonCount(total) : escapeHtml(data.status)}</span>
-              <img src="assets/cover-${course === "linear-algebra" ? "algebra" : course}.webp" width="840" height="392" alt="">
+              <span class="cover-meta">${course === "hindi" ? "Словарь и уроки" : total ? lessonCount(total) : escapeHtml(data.status)}</span>
+              <img src="assets/cover-${course === "linear-algebra" ? "algebra" : course}.${course === "hindi" ? "svg" : "webp"}" width="840" height="392" alt="">
               <h3>${escapeHtml(data.name)}</h3>
             </a>
             <p>${escapeHtml(data.description)}</p>
@@ -477,6 +477,10 @@ function showRoute({ initial = false } = {}) {
     : undefined;
   activeCourse = course;
   updateHeader(false);
+  if (course === "hindi") {
+    showHindi(topicId);
+    return;
+  }
   if (!data.lessons.length) {
     main.innerHTML = placeholder(course, data);
     document.title = `${data.name} — Сессия`;

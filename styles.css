@@ -55,7 +55,7 @@ h1, h2, h3, p { margin: 0; }
 .subjects { scroll-margin-top: 16px; }
 .section-title { margin: 20px 0; }
 .section-title h2 { font: 400 1.7rem/1.25 var(--serif); }
-.course-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 2.7vw, 38px); }
+.course-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.7vw, 38px); }
 .accent-philosophy { --accent: #773a33; --tint: #efdfd6; --soft: #f6efea; --cover: #783c36; }
 .accent-geography { --accent: #2f5b52; --tint: #dce8df; --soft: #eef4ed; --cover: #305952; }
 .accent-linear-algebra { --accent: #435568; --tint: #e0e6ea; --soft: #f0f3f5; --cover: #405367; }
@@ -189,6 +189,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
 .atlas-markers span { display: block; }
 
 @media (max-width: 1050px) {
+  .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shell { width: calc(100% - 56px); }
   .lesson-layout { grid-template-columns: minmax(0, 245px) minmax(0, 1fr); }
 }
