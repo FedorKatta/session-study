@@ -95,6 +95,7 @@ function home() {
               <h3>${escapeHtml(data.name)}</h3>
             </a>
             <p>${escapeHtml(data.description)}</p>
+            ${course === "geography" ? '<a class="org-shortcut" href="#geography/theory/26">Международные организации →</a>' : ""}
             ${total ? `<div class="card-progress"><progress value="${done}" max="${total}" aria-label="Прогресс по предмету"></progress><span>Изучено ${done} из ${total}</span></div>` : ""}
           </article>`;
       }).join("")}</div>
@@ -104,7 +105,6 @@ function home() {
 function placeholder(course, data) {
   return `
     <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span>
-      ${course === "geography" ? geographyTabs(false, lesson.id) : ""}
     </div>
     <section class="placeholder accent-${course}">
       <span class="subject-icon">${icon(data.icon)}</span>
@@ -189,7 +189,9 @@ function renderLesson(course, data, lesson) {
   const done = countCompleted(course);
   const paragraphText = lesson.formulas ? algebraText : escapeHtml;
   return `
-    <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span></div>
+    <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span>
+      ${course === "geography" ? geographyTabs(false, lesson.id) : ""}
+    </div>
     <div class="lesson-layout accent-${course}">
       <aside class="sidebar" aria-label="Оглавление">
         <button id="topics-toggle" type="button" aria-controls="topics-panel" aria-expanded="true">

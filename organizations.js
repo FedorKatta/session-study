@@ -85,7 +85,7 @@ function geographyTabs(theory, id) {
   const target = match ? id : [28, 29].includes(id) ? 27 : 26;
   return `<nav class="geo-tabs" aria-label="Разделы географии">
     <a href="#geography/${id || 1}" ${theory ? "" : 'aria-current="page"'}>Билеты</a>
-    <a href="#geography/theory/${target}" ${theory ? 'aria-current="page"' : ""}>Теория</a>
+    <a href="#geography/theory/${target}" ${theory ? 'aria-current="page"' : ""}>Международные организации</a>
   </nav>`;
 }
 

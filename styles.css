@@ -234,6 +234,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
   .lesson-pagination a { min-width: min(100%, 135px); }
 }
 
+.org-shortcut { align-self: flex-start; margin-bottom: 14px; color: var(--link); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .breadcrumb:has(.geo-tabs) { flex-wrap: wrap; }
 .geo-tabs, .org-index, .org-links { display: flex; flex-wrap: wrap; gap: 7px; }
 .geo-tabs { margin-left: auto; }
