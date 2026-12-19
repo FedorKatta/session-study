@@ -134,7 +134,8 @@ function renderAtlas({ places, view, markers, theory, labels = {} }) {
       </div>
       <canvas class="atlas-canvas" width="720" height="360" aria-label="Контуры стран. Список объектов доступен в ответе ниже.">Контурная карта и список ответов приведены в этой теме.</canvas>
       <p class="atlas-status" aria-live="polite"></p>
-      <details class="atlas-answer" ${theory ? "open" : ""}><summary>${theory ? "Список и подсветка участников · " + places.length : "Показать ответ на карте"}</summary>
+      ${theory ? "" : `<label class="atlas-highlight"><input type="checkbox" checked autocomplete="off"> Подсветить объекты билета</label>`}
+      <details class="atlas-answer" ${theory ? "open" : ""}><summary>${theory ? "Список и подсветка участников · " + places.length : "Список объектов и пояснения"}</summary>
         <p>Выберите название в списке, чтобы выделить объект.</p>
         ${markersList}${placesTable}
       </details>
@@ -149,6 +150,7 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
   const view = document.querySelector("#atlas-view");
   const reset = document.querySelector(".atlas-reset");
   const answer = document.querySelector(".atlas-answer");
+  const highlight = document.querySelector(".atlas-highlight input");
   const status = document.querySelector(".atlas-status");
   const answerCountries = new Set(places);
   let selected = "";
@@ -163,6 +165,7 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
   }
 
   function draw() {
+    const showAnswer = theory ? answer.open : highlight.checked;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height || !canvas.isConnected) return;
@@ -195,6 +198,7 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
       context.setLineDash([]);
     }
 
+    const largeShapes = new Set();
     for (const [code, rings, bbox] of units) {
       if (bbox[3] < clip[2] || bbox[2] > clip[3]) continue;
       for (const shift of [-360, 0, 360]) {
@@ -208,17 +212,21 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
           });
           path.closePath();
         }
-        context.fillStyle = code === selected ? "#118069" : answer.open && answerCountries.has(code) ? "#8ac5a9" : "#f7f8ed";
-        context.strokeStyle = code === selected ? "#085443" : "#9baea6";
-        context.lineWidth = code === selected ? 1.1 : .55;
+        const highlighted = showAnswer && answerCountries.has(code);
+        if (highlighted && Math.max((bbox[1] - bbox[0]) * longitudeScale, bbox[3] - bbox[2]) * scale >= 8) {
+          largeShapes.add(code);
+        }
+        context.fillStyle = code === selected ? "#115348" : highlighted ? "#44af91" : "#f7f8ed";
+        context.strokeStyle = code === selected ? "#073c33" : highlighted ? "#186652" : "#9baea6";
+        context.lineWidth = code === selected ? 1.1 : highlighted ? .9 : .55;
         context.fill(path, "evenodd");
         context.stroke(path);
         projected.push([code, path]);
       }
     }
 
-    const activePoints = answer.open ? markers : [];
-    const smallAreas = theory ? (answer.open ? places : []) : places.filter(code => !atlasShapeCodes.has(code));
+    const activePoints = showAnswer ? markers : [];
+    const smallAreas = showAnswer ? places.filter(code => theory || !largeShapes.has(code)) : [];
     const visiblePoints = [...new Set([...activePoints, ...smallAreas, ...(selected ? [selected] : [])])];
     for (const code of visiblePoints) {
       const location = atlasPlaces[code] ? atlasPlaces[code].slice(2) : straits[code].slice(1, 3);
@@ -226,7 +234,7 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
       if (x < 0 || x > width || y < 0 || y > height) continue;
       context.beginPath();
       context.arc(x, y, code === selected ? 5 : 3.5, 0, Math.PI * 2);
-      context.fillStyle = answer.open ? "#14624d" : "#768581";
+      context.fillStyle = code === selected ? "#bc4725" : "#14624d";
       context.strokeStyle = "#fff";
       context.lineWidth = 1.3;
       context.fill();
@@ -260,7 +268,8 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
     resetView();
     view.focus();
   });
-  answer.addEventListener("toggle", () => {
+  highlight?.addEventListener("change", resetView);
+  if (theory) answer.addEventListener("toggle", () => {
     if (answer.open) draw();
     else resetView();
   });
@@ -299,12 +308,10 @@ function bindAtlas({ places, markers, theory, labels = {} }) {
 }
 
 let preparedAtlas;
-const atlasShapeCodes = new Set();
 
 function prepareAtlasShapes(shapes) {
   if (preparedAtlas) return preparedAtlas;
   preparedAtlas = shapes.map(([code, rings]) => {
-    atlasShapeCodes.add(code);
     const bounds = [180, -180, 90, -90];
     for (const ring of rings) {
       for (const [lon, lat] of ring) {

@@ -32,6 +32,27 @@ const archipelagoStates = codes("BHS CPV COM FJI IDN KIR MDV MHL FSM PNG PHL STP
 const disputedPlaces = codes("PSE TWN KOS ESH CYN XAB XSO XTR SOL");
 const dependentPlaces = codes("ESH AIA ASM BMU VGB CYM FLK PYF GIB GUM MSR NCL PCN SHN TKL TCA VIR");
 
+const regionalMaps = new Map([
+  [13, [westEurope, "europe"]],
+  [14, [codes("DEU FRA"), "europe"]],
+  [15, [centralEastEurope, "europe"]],
+  [16, [mena, "mena"]],
+  [17, [africaSouth, "africa"]],
+  [18, [centralAsia, "central"]],
+  [19, [southAsiaCourse, "south"]],
+  [20, [atlasGroups["АСЕАН"], "southeast"]],
+  [21, [eastAsia, "east"]],
+  [22, [["CHN"], "east"]],
+  [23, [["USA"], "americas"]],
+  [24, [atlasGroups["СЕЛАК"], "americas"]],
+  [25, [oceania, "pacific"]],
+]);
+for (const lesson of courses.geography.lessons) {
+  if (!regionalMaps.has(lesson.id)) continue;
+  const [places, view] = regionalMaps.get(lesson.id);
+  lesson.map = { places, view, markers: [] };
+}
+
 const atlasTasks = [
   // 26–45. Международные организации, в порядке экзаменационного списка.
   ["Страны ЕС", "ЕС", "europe", "Начните с шести стран-основательниц, затем соберите Иберию, Скандинавию, Центрально-Восточную Европу и Средиземноморье. Кипр географически относят к Западной Азии по M49. Великобритания вышла из ЕС в 2020 году.", ["ЕС"], "CYP", ["MLT", "GRC", "LBN"]],
@@ -260,6 +281,6 @@ for (const [index, task] of atlasTasks.entries()) {
     [...mainAtlasSources, ...sourceKeys.map(key => atlasSources[key]), ...extraSources],
     [mapQuestion, [prompt, choices, reasoning]],
     ["Назовите и покажите все объекты из формулировки билета. Для государств дайте краткую характеристику.", "Сначала пройдите по соседям или побережью по порядку. Затем откройте ответ к карте и сверяйте каждую строку справочника."],
-    { places, view, markers },
+    { places, view: group === "ЛАГ" ? "arabLeague" : view, markers },
   ]]);
 }

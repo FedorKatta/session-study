@@ -172,6 +172,8 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
 .atlas-heading select { max-width: 100%; padding: 5px 25px 5px 8px; border: 1px solid #cddbd6; border-radius: 7px; color: var(--ink); background: white; }
 .atlas-canvas { display: block; width: 100%; height: clamp(210px, 42vw, 350px); background: #e3f1ef; border-radius: 9px; cursor: crosshair; }
 .atlas-status:not(:empty) { margin-top: 6px; color: #15553f; font-weight: 650; }
+.atlas-highlight { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; color: #15553f; font-weight: 650; }
+.atlas-highlight input { width: 18px; height: 18px; margin: 0; accent-color: #18785f; cursor: pointer; }
 .atlas-answer { margin: 8px 0; }
 .atlas-answer summary { color: #15553f; font-weight: 700; }
 .atlas-answer p { margin: 7px 0; }
