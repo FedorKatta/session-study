@@ -103,7 +103,9 @@ function home() {
 
 function placeholder(course, data) {
   return `
-    <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span></div>
+    <div class="breadcrumb"><a href="#">Предметы</a><span aria-hidden="true">/</span><span>${escapeHtml(data.name)}</span>
+      ${course === "geography" ? geographyTabs(false, lesson.id) : ""}
+    </div>
     <section class="placeholder accent-${course}">
       <span class="subject-icon">${icon(data.icon)}</span>
       <h1>${escapeHtml(data.name)}</h1>
@@ -481,6 +483,10 @@ function showRoute({ initial = false } = {}) {
     return;
   }
 
+  if (course === "geography" && topicId === "theory") {
+    showOrganizations(Number(hash.split("/")[2]), progress[course]?.last, initial);
+    return;
+  }
   const requested = topicId ? Number(topicId) : progress[course]?.last;
   const lesson = data.lessons.find(item => item.id === requested) ?? data.lessons[0];
   if (hash !== `${course}/${lesson.id}`) history.replaceState(null, "", route(course, lesson.id));

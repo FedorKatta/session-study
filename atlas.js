@@ -10,6 +10,7 @@ const atlasViews = {
   south: ["Южная Азия", 57, 101, 0, 40],
   southeast: ["Юго-Восточная Азия", 92, 143, -13, 31],
   mena: ["Средний Восток и Северная Африка", -20, 66, 3, 45],
+  arabLeague: ["Север Африки, Аравия и Коморы", -20, 64, -16, 40],
   gulf: ["Персидский залив", 43, 61, 21, 34],
   africa: ["Африка", -29, 66, -38, 39],
   zambia: ["Замбия и соседи", 13, 42, -27, -2],
@@ -101,9 +102,11 @@ async function drawQuizMap(canvas, code) {
   canvas.hidden = false;
 }
 
-function renderAtlas({ places, view, markers }) {
+function renderAtlas({ places, view, markers, theory, labels = {} }) {
   const taggedPlaces = places.map(code => [code, atlasPlaces[code]]);
-  const placesTable = taggedPlaces.length ? `
+  const placesTable = theory ? `<div class="member-list">${places.map(code =>
+    `<button type="button" class="atlas-locate" data-locate="${code}">${escapeHtml(labels[code] || atlasName(code))}</button>`
+  ).join("")}</div>` : taggedPlaces.length ? `
     <div class="table-wrap" tabindex="0" role="region" aria-label="Справочная таблица по объектам">
       <table class="atlas-table">
         <caption>Список объектов и справочные сведения</caption>
@@ -123,7 +126,7 @@ function renderAtlas({ places, view, markers }) {
   return `
     <section class="atlas" aria-labelledby="atlas-heading">
       <div class="atlas-heading">
-        <h2 id="atlas-heading">Контурная карта</h2>
+        <h2 id="atlas-heading">${theory ? "Участники на карте" : "Контурная карта"}</h2>
         <label for="atlas-view">Область карты</label>
         <select id="atlas-view">${Object.entries(atlasViews).map(([key, [title]]) =>
           `<option value="${key}" ${key === view ? "selected" : ""}>${escapeHtml(title)}</option>`).join("")}</select>
@@ -131,7 +134,7 @@ function renderAtlas({ places, view, markers }) {
       </div>
       <canvas class="atlas-canvas" width="720" height="360" aria-label="Контуры стран. Список объектов доступен в ответе ниже.">Контурная карта и список ответов приведены в этой теме.</canvas>
       <p class="atlas-status" aria-live="polite"></p>
-      <details class="atlas-answer"><summary>Показать ответ на карте</summary>
+      <details class="atlas-answer" ${theory ? "open" : ""}><summary>${theory ? "Список и подсветка участников · " + places.length : "Показать ответ на карте"}</summary>
         <p>Выберите название в списке, чтобы выделить объект.</p>
         ${markersList}${placesTable}
       </details>
@@ -139,7 +142,7 @@ function renderAtlas({ places, view, markers }) {
     </section>`;
 }
 
-function bindAtlas({ places, markers }) {
+function bindAtlas({ places, markers, theory, labels = {} }) {
   const version = atlasDrawVersion;
   const canvas = document.querySelector(".atlas-canvas");
   const context = canvas.getContext("2d");
@@ -215,7 +218,7 @@ function bindAtlas({ places, markers }) {
     }
 
     const activePoints = answer.open ? markers : [];
-    const smallAreas = places.filter(code => !atlasShapeCodes.has(code));
+    const smallAreas = theory ? (answer.open ? places : []) : places.filter(code => !atlasShapeCodes.has(code));
     const visiblePoints = [...new Set([...activePoints, ...smallAreas, ...(selected ? [selected] : [])])];
     for (const code of visiblePoints) {
       const location = atlasPlaces[code] ? atlasPlaces[code].slice(2) : straits[code].slice(1, 3);
@@ -239,8 +242,9 @@ function bindAtlas({ places, markers }) {
       focusedExtent = ["", lon - 22, lon + 22, lat - 15, lat + 15];
       reset.hidden = false;
     }
-    const detail = straits[code]?.[3] ?? (answerCountries.has(code) ? "Есть в ответе к теме" : "");
-    status.textContent = [atlasName(code), detail].filter(Boolean).join(" · ");
+    const detail = theory ? (answerCountries.has(code) ? "В списке участников" : "Вне списка участников")
+      : straits[code]?.[3] ?? (answerCountries.has(code) ? "Есть в ответе к теме" : "");
+    status.textContent = [labels[code] || atlasName(code), detail].filter(Boolean).join(" · ");
     draw();
   }
 
@@ -272,7 +276,8 @@ function bindAtlas({ places, markers }) {
     const { left, top } = canvas.getBoundingClientRect();
     const x = event.clientX - left;
     const y = event.clientY - top;
-    const point = pointTargets.find(([, px, py]) => Math.hypot(x - px, y - py) < 8);
+    const distance = ([, px, py]) => Math.hypot(x - px, y - py);
+    const point = pointTargets.filter(p => distance(p) < 8).sort((a, b) => distance(a) - distance(b))[0];
     if (point) {
       select(point[0]);
       return;
