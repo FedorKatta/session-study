@@ -205,7 +205,7 @@ function renderLesson(course, data, lesson) {
           </div>
           <div class="topic-search">
             <label for="topic-search">Найти тему</label>
-            <div class="search-input">${icon("search")}<input type="search" id="topic-search" placeholder="Название или номер"></div>
+            <div class="search-input">${icon("search")}<input type="search" id="topic-search" placeholder="${course === "geography" ? "Слово или номер" : "Название или номер"}"></div>
           </div>
           <nav class="topic-list" aria-label="Темы предмета">${lessonGroups(course, data, lesson)}
             <p class="empty-search" hidden>По вашему запросу тем нет.</p>
@@ -218,6 +218,7 @@ function renderLesson(course, data, lesson) {
           <h1 id="lesson-title" tabindex="-1">${escapeHtml(lesson.title)}</h1>
           <p class="exam-question">${escapeHtml(examTitle(course, lesson))}</p>
           <button type="button" class="button button-study" id="study-toggle" aria-pressed="${completed(course, lesson.id)}"></button>
+          ${lesson.notes ? '<button type="button" class="geo-jump">К подробному конспекту ↓</button>' : ""}
           ${lesson.formulas ? '<button type="button" id="formula-jump">К формулам и примерам</button>' : ""}
           <p id="storage-status" aria-live="polite"></p>
         </header>
@@ -227,6 +228,7 @@ function renderLesson(course, data, lesson) {
             <h2>${escapeHtml(title)}</h2>
             ${paragraphs.map(paragraph => `<p>${paragraphText(paragraph)}</p>`).join("")}
           </section>`).join("")}
+          ${course === "geography" ? renderLectureNotes(lesson) : ""}
           <details class="sources">
             <summary>Источники и чтение</summary>
             <ul>${lesson.sources.map(([label, url]) => url
@@ -245,6 +247,11 @@ function renderLesson(course, data, lesson) {
 }
 
 function bindLesson(course, data, lesson, previousList) {
+  document.querySelector(".geo-jump")?.addEventListener("click", () => {
+    const notes = document.querySelector(".geo-notes");
+    notes.querySelector("summary").focus({ preventScroll: true });
+    notes.scrollIntoView();
+  });
   const search = document.querySelector("#topic-search");
   const topicList = document.querySelector(".topic-list");
   const topicsToggle = document.querySelector("#topics-toggle");
@@ -278,7 +285,8 @@ function bindLesson(course, data, lesson, previousList) {
       let groupCount = 0;
       for (const item of group.querySelectorAll("[data-search]")) {
         item.hidden = numberOnly ? Number(item.dataset.topic) !== Number(query)
-          : !matches(item.dataset.search).includes(query);
+          : !matches(item.dataset.search).includes(query) &&
+            !(course === "geography" && geographyLesson(Number(item.dataset.topic)).searchText.includes(query));
         if (!item.hidden) groupCount++;
       }
       group.hidden = groupCount === 0;

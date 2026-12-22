@@ -270,3 +270,20 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 30px; }
   .geo-tabs { flex-basis: 100%; }
   .geo-tabs a { flex: 1; text-align: center; }
 }
+.org-verdict { background: #e6efe7; padding: 14px 16px; border-left: 3px solid var(--accent); margin: 15px 0; font-weight: 600; }
+.geo-caption { color: var(--muted); font-size: .94rem; margin-bottom: 12px; }
+.geo-notes details { border-top: 1px solid var(--line); padding: 12px 0; }
+.geo-notes summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.geo-notes details[open] summary { margin-bottom: 10px; }
+.geo-notes p { font-size: 1.12rem; line-height: 1.48; overflow-wrap: anywhere; }
+.geo-notes p + p { margin-top: 5px; }
+.geo-scroll { overflow-x: auto; margin: 15px 0; }
+.geo-scroll table { border-collapse: collapse; width: 100%; font-size: .98rem; line-height: 1.4; }
+.geo-scroll th, .geo-scroll td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.geo-scroll thead { background: #dce8df; }
+.geo-scroll tbody tr:nth-child(even) { background: #edf2eb; }
+.geo-jump { display: block; width: fit-content; color: var(--link); margin-top: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.geo-notes { scroll-margin-top: 24px; }
+@media (max-width: 550px) {
+  .geo-scroll th, .geo-scroll td { padding: 7px 5px; font-size: .87rem; }
+}

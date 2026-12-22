@@ -80,6 +80,17 @@ const organizations = [
     "Дополнение к билету о Персидском заливе. Иран и Ирак имеют выход к заливу и не входят в Совет."],
 ];
 
+for (const [id, key, name, goal, role] of organizations) {
+  const [assessment, example, limit, label, url] = organizationResults[key];
+  const lesson = geographyLesson(id);
+  lesson.sections.push([name, goal, role], ["Практическая польза и ограничения", assessment, example, limit]);
+  lesson.sources.push([label, url]);
+}
+
+for (const lesson of courses.geography.lessons) {
+  lesson.searchText = [lesson.sections, lesson.notes || []].flat(Infinity).join(" ").toLowerCase().replace(/ё/g, "е");
+}
+
 function geographyTabs(theory, id) {
   const match = organizations.find(([ticket]) => ticket === id);
   const target = match ? id : [28, 29].includes(id) ? 27 : 26;
@@ -105,7 +116,8 @@ function showOrganizations(requested, last, initial) {
   const view = { "ЛАГ": "arabLeague", "АТЭС": "world", "ССАГПЗ": "gulf" }[key] || atlasTasks[id - 26][2];
   const map = { places, view, theory: true, markers: [], labels };
   const tickets = [id, ...([26, 27].includes(id) ? [28, 29] : [])];
-  const sources = [atlasSources[key], ...(atlasTasks[id - 26][8] || [])];
+  const [assessment, example, limit, label, url] = organizationResults[key];
+  const sources = [[label, url], atlasSources[key], ...(atlasTasks[id - 26][8] || [])];
   document.title = `${key} — Теория по географии — Сессия`;
   main.innerHTML = `
     <div class="breadcrumb"><a href="#">Предметы</a> / <a href="#geography">География</a>${geographyTabs(true, last)}</div>
@@ -118,8 +130,11 @@ function showOrganizations(requested, last, initial) {
         <div class="org-copy">
           <div class="org-links">${tickets.map(ticket => `<a href="#geography/${ticket}">Билет № ${ticket} ↗</a>`).join("")}</div>
           <h2>${name}</h2>
-          <h3>Цель создания</h3><p>${goal}</p>
-          <h3>Значение сегодня</h3><p>${role}</p>
+          <p class="org-verdict">${assessment}</p>
+          <h3>Зачем создали</h3><p>${goal}</p>
+          <h3>Как работает</h3><p>${role}</p>
+          <h3>Пример на практике</h3><p>${example}</p>
+          <h3>Что ограничивает результат</h3><p>${limit}</p>
           <h3>Состав на декабрь 2026 года</h3><p>${note}</p>
           <div class="org-links">${sources.map(([title, url]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)} ↗</a>`).join("")}</div>
         </div>
