@@ -152,7 +152,7 @@ function renderQuiz(lesson) {
       </div>
       <div id="quiz-step"></div>
       <div class="oral">
-        <h3>Устный ответ</h3>
+        <h3>${lesson.study ? "Дополнительный вопрос" : "Устный ответ"}</h3>
         <p>${escapeHtml(lesson.oral[0])}</p>
         <details><summary>Показать план ответа</summary><p>${escapeHtml(lesson.oral[1])}</p></details>
       </div>
@@ -224,7 +224,7 @@ function renderLesson(course, data, lesson) {
         </header>
         <div class="lesson-body">
           ${lesson.map ? renderAtlas(lesson.map) : ""}
-          ${lesson.sections.map(([title, ...paragraphs]) => `<section class="study-section">
+          ${lesson.study ? renderPhilosophy(lesson) : lesson.sections.map(([title, ...paragraphs]) => `<section class="study-section">
             <h2>${escapeHtml(title)}</h2>
             ${paragraphs.map(paragraph => `<p>${paragraphText(paragraph)}</p>`).join("")}
           </section>`).join("")}
@@ -247,6 +247,7 @@ function renderLesson(course, data, lesson) {
 }
 
 function bindLesson(course, data, lesson, previousList) {
+  if (lesson.study) bindPhilosophy();
   document.querySelector(".geo-jump")?.addEventListener("click", () => {
     const notes = document.querySelector(".geo-notes");
     notes.querySelector("summary").focus({ preventScroll: true });
@@ -286,7 +287,8 @@ function bindLesson(course, data, lesson, previousList) {
       for (const item of group.querySelectorAll("[data-search]")) {
         item.hidden = numberOnly ? Number(item.dataset.topic) !== Number(query)
           : !matches(item.dataset.search).includes(query) &&
-            !(course === "geography" && geographyLesson(Number(item.dataset.topic)).searchText.includes(query));
+            !(course === "geography" && geographyLesson(Number(item.dataset.topic)).searchText.includes(query)) &&
+            !(course === "philosophy" && philosophyStudy[item.dataset.topic].searchText.includes(query));
         if (!item.hidden) groupCount++;
       }
       group.hidden = groupCount === 0;
